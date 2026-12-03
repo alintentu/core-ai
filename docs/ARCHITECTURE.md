@@ -1,57 +1,59 @@
-# Arhitectură inițială
+# Initial architecture
 
-Data verificării surselor: 2026-12-03. Stack-ul este o propunere; cerințele de acces și buget sunt confirmate.
+Official sources checked on 2026-12-03. The stack is proposed; invitation-only pilot access and the initial zero-cost budget are confirmed.
 
-## Decizie propusă
+## Proposed decision
 
-Dashboard React + TypeScript + Vite, responsive, cu PWA. Supabase pentru PostgreSQL, autentificare, fișiere private și funcții server-side. Cloudflare Workers Static Assets pentru frontend. Pentru maximum aproximativ 30 de utilizatori, izolarea datelor și simplitatea operării sunt prioritare față de scalarea distribuită.
+Responsive React + TypeScript + Vite dashboard with PWA support. Later, Supabase provides PostgreSQL, authentication, private files and server-side functions; Cloudflare Workers Static Assets hosts the frontend. For approximately 30 users, data isolation and operational simplicity take priority over distributed scaling.
 
-Nu avem o nevoie demonstrată de SSR/SEO pentru dashboard. Next.js rămâne o alternativă validă dacă devine prioritar un backend Node.js integrat. React este interfața; Node.js este un runtime, nu o alternativă la React. În această propunere Node rulează build-ul, iar funcțiile Supabase folosesc Deno/TypeScript.
+Build local workflows first. Authentication and Supabase/Cloudflare integration are deferred. Use replaceable data adapters, synthetic identities and organization-aware domain contracts so external services can be connected without rebuilding the UI. Local demo identities are not an authentication mechanism. Until access controls are implemented and tested, the application must not accept real customer data.
 
-## Module
+There is no demonstrated SSR/SEO requirement for the dashboard. Next.js remains an alternative if an integrated Node.js backend becomes a priority. React is the UI library; Node.js is a runtime. In this proposal, Node runs build tooling and Supabase functions use Deno/TypeScript.
+
+## Modules
 
 ```text
 src/
-  app/                 # router, layout, navigație
-  core/                # organizații, cazuri, surse, reguli, aprobări, istoric
+  app/                 # router, layout, navigation
+  core/                # organizations, cases, sources, rules, approvals, history
   modules/
     medical-admin/
     distribution/
     transport/
-  scenarios/           # date sintetice și rezultate de prezentare
+  scenarios/           # synthetic data and recorded presentation results
 supabase/
-  migrations/          # scheme, RLS și politici storage versionate
-  functions/           # operații privilegiate, AI și push
-tests/                 # teste ale regulilor și limitelor de acces
+  migrations/          # versioned schema, RLS and storage policies; later phase
+  functions/           # privileged operations, AI and push; later phase
+tests/                 # domain rules and access boundaries
 ```
 
-Aceste directoare sunt planificate; structura se creează odată cu scaffold-ul.
+These directories are planned and will be created during implementation.
 
-## Contractul unui caz
+## Case contract
 
-Organizație, tip de scenariu, intrări, surse/versionare, rezultate extrase, verificări, excepții, rezultat propus și aprobare. Stări inițiale: draft → processing → needs_review → approved/rejected. Corectarea după aprobare creează o revizie care necesită aprobare nouă. Acțiunile externe cer autorizare și idempotency; AI nu le execută liber.
+Organization, scenario type, inputs, versioned sources, extracted results, checks, exceptions, proposed output and approval. Initial states: draft -> processing -> needs_review -> approved/rejected. Editing approved output creates a revision requiring fresh approval. External actions require authorization and idempotency; AI cannot execute them freely.
 
-## Identitate: Supabase versus WorkOS
+## Identity: Supabase versus WorkOS
 
-Supabase este preferat pentru un singur sistem de identitate integrat cu baza de date și RLS. API-ul MFA TOTP este gratuit. WorkOS AuthKit este o alternativă cu user management gratuit până la 1 milion de utilizatori activi lunar, dar conectarea identității la Supabase și verificarea permisiunilor ar trebui configurate și testate suplimentar. Enterprise SSO și alte produse WorkOS au tarifare separată.
+For the later authenticated pilot, prefer Supabase as a single identity system integrated with the database and RLS. Its TOTP MFA API is free. WorkOS AuthKit is an alternative with free user management up to 1 million monthly active users, but identity integration and authorization with Supabase require additional configuration and testing. Enterprise SSO and other WorkOS products have separate pricing.
 
-Prima versiune folosește TOTP obligatoriu. Passkeys pot fi evaluate ulterior, inclusiv modul în care autentificarea lor satisface nivelul de asigurare cerut de politicile noastre; nu sunt declarate automat echivalente cu AAL2.
+The authenticated pilot requires mandatory TOTP. Passkeys can be evaluated later, including whether their authentication satisfies the assurance level required by our policies; do not assume they are automatically equivalent to AAL2.
 
-## Gratuit: limite asumate
+## Free-tier assumptions and limits
 
-- Supabase Free: 50.000 MAU, 500 MB DB, 1 GB fișiere, maximum două proiecte active; pauză după o săptămână de inactivitate. Backup-urile zilnice administrate sunt o facilitate Pro. Numărul de utilizatori nu este singurul factor de cost.
-- Separare: dezvoltare locală; mediu demo sintetic separat de pilot. Dacă folosim două proiecte gratuite, ambele consumă limita de proiecte active.
-- SMTP propriu este necesar pentru invitații/emailuri către utilizatori externi; serviciul implicit Supabase are restricții. Un furnizor gratuit și limitele lui se verifică la configurare, fără activarea automată a unui abonament.
-- Hosting static Cloudflare: de verificat prin build/deploy și măsurarea cotelor. Nu se presupune disponibilitate garantată pe plan gratuit.
-- Demo-ul cu rezultate pregătite funcționează fără cheie AI. AI live necesită furnizor, buget și limite explicite; gratuitatea nu este promisă.
-- Domeniu propriu opțional; URL-ul furnizorului este suficient pentru prima demonstrație.
-- Vercel Hobby nu este alegerea pentru această aplicație comercială: condițiile îl limitează la uz personal/necomercial.
+- Supabase Free: 50,000 MAU, 500 MB database, 1 GB file storage, up to two active projects, and pausing after one week of inactivity. Managed daily backups are a Pro feature. User count is not the only cost driver.
+- Develop locally; keep synthetic demos separate from the live pilot environment. Two free projects would consume the active-project allowance.
+- Custom SMTP is needed for invitations and emails to external users; the default Supabase service is restricted. Verify a free provider and its limits during setup without automatically enabling a paid subscription.
+- Validate static Cloudflare hosting through a build/deploy check and quota review. Do not assume guaranteed availability on a free plan.
+- Recorded demo output works without an AI key. Live AI requires an explicitly selected provider, budget and limits; free inference is not promised.
+- A custom domain is optional. The provider URL is sufficient for the first demonstration. Domain configuration is deferred with hosting.
+- Vercel Hobby is not selected for this commercial application because its terms limit it to personal/noncommercial use.
 
 ## PWA
 
-Manifest cu nume/iconițe, mod standalone, service worker, pagină offline și inbox intern. Cache numai pentru shell/assets. Pe iPhone/iPad, Web Push necesită aplicație adăugată pe Home Screen, iOS/iPadOS compatibil și permisiunea utilizatorului. Instalarea și push se verifică pe telefoane reale; nu se promit funcționare identică cu o aplicație nativă sau livrare garantată a notificărilor.
+Manifest with name/icons, standalone display, service worker, offline screen and in-app inbox. Cache shell/assets only. On iPhone/iPad, Web Push requires a compatible iOS/iPadOS version, installation on the Home Screen and user permission. Validate installation and push on real phones; do not promise native-app equivalence or guaranteed notification delivery. Live push integration is part of the later service-integration phase.
 
-## Surse oficiale
+## Official sources
 
 - https://supabase.com/pricing
 - https://supabase.com/docs/guides/auth/auth-mfa/totp

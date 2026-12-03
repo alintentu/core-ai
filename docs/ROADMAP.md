@@ -1,41 +1,45 @@
-# Lansarea CORE AI
+# CORE AI launch roadmap
 
-## Organizare GitHub
+## GitHub organization
 
-Țintă: repository public alintentu/core-ai, asociat proiectului https://github.com/users/alintentu/projects/3.
+Public repository: alintentu/core-ai. The seven initial issues are tracked in https://github.com/users/alintentu/projects/3.
 
-Board propus: Backlog, Ready, In progress, Review, Done. Fiecare issue are rezultat și criterii de acceptare. Milestone-uri: Foundation, Medical demo, Pilot readiness. Câmpuri utile: prioritate, modul, milestone. Nu publicăm date comerciale sau documente ale prospecților în board.
+All repository and project content must be in English. The current board has Todo, In Progress and Done columns. Proposed future columns: Backlog, Ready, In Progress, Review, Done. Each issue includes an outcome and acceptance criteria. Proposed milestones: Foundation, Medical Demo, Pilot Readiness. Useful fields: priority, module and milestone. Do not publish prospect documents or private commercial information on the board.
 
-Main protejat prin verificări obligatorii și PR-uri unde contul/planul permite. Pentru dezvoltator unic, nu cerem o aprobare imposibilă de la propriul autor. CI trebuie să poată trece înainte să devină obligatoriu. Inițial, repository public fără licență open-source.
+Protect main with required checks and pull requests where the account/plan allows. For a solo developer, do not require an impossible self-approval. CI must pass before its checks become mandatory. The repository has no open-source license for now.
 
-## Issue 1 — Scaffold și CI
+## Delivery order
 
-React/TypeScript/Vite, router, structură modulară, dependențe și versiune Node fixate, lockfile, exemplu de configurare fără secrete, comenzi documentate. CI: typecheck, lint, teste relevante și build; permisiuni minime. Include template PR și raportare bug. Acceptare: checkout curat instalabil și toate verificările trec.
+Build the application locally first: issue #1 -> #3 -> #4 -> #5. Then connect services and implement authenticated pilot access (#2), live notifications (#6) and deployment/pilot readiness (#7). Issue numbers are identifiers, not execution order. Local demos use synthetic data only.
 
-## Issue 2 — Organizații și autentificare
+## Issue 1 - Scaffold and CI
 
-Supabase local și migrații; invitații și roluri owner/admin/operator/viewer. TOTP cu enrollment/challenge și recuperare documentată. Acceptare: contul fără MFA nu accesează date protejate; două organizații nu pot citi/scrie datele sau fișierele celeilalte, nici prin API direct. Înregistrarea publică nu permite acces.
+React/TypeScript/Vite, router, modular structure, pinned dependencies and Node version, lockfile, secret-free configuration example and documented commands. CI: typecheck, lint, meaningful tests and build, with minimal permissions. Include PR and bug-report templates. Acceptance: installation from a clean checkout and all checks pass. No cloud accounts are required for local development.
 
-## Issue 3 — PWA desktop/mobil
+## Issue 2 - Organizations and authentication (deferred)
 
-Layout responsive, manifest, iconițe, service worker pentru assets și ecran offline. Acceptare: utilizabil pe desktop și telefon, instalabil pe dispozitivele țintă; răspunsurile autentificate nu sunt cache-uite offline.
+Supabase migrations; invitations and owner/admin/operator/viewer roles. TOTP enrollment/challenge and documented recovery. Acceptance: accounts without MFA cannot access protected data; two organizations cannot read/write each other's data or files, including through direct API calls. Public registration must not grant access. Implement after local workflows, before a real-data pilot.
 
-## Issue 4 — Nucleu de cazuri și aprobare
+## Issue 3 - Desktop/mobile PWA
 
-Intrări, surse, rezultate validate, reguli, excepții, istoric și aprobare. Acceptare: aprobare numai de rol autorizat, revizie nouă după editare, imposibilitatea de a aproba cazuri cu verificări blocante nerezolvate. Modurile prezentare/live sunt vizibil distincte.
+Responsive layout, manifest, icons, asset-only service worker and offline screen. Acceptance: usable on desktop and phone, installable on target devices; authenticated responses must not be cached offline. Cloud hosting is not required for local implementation; device installation checks need an appropriate secure preview.
 
-## Issue 5 — Demo medical administrativ
+## Issue 4 - Case and approval core
 
-Proceduri fictive, trei cazuri: răspuns cu sursă, informație lipsă, informații contradictorii. Fără date despre pacienți și fără recomandări clinice. Acceptare: toate traseele sunt reproductibile; necunoscutul produce cerere de confirmare; ciornele nu sunt trimise automat. Primul contact este exploratoriu, procesul real nu este încă descoperit.
+Inputs, sources, validated results, rules, exceptions, history and approvals. Start with local adapters and synthetic users/organizations. Acceptance: allowed state transitions and domain permissions are tested, editing approved output creates a revision, and unresolved blocking checks prevent approval. Presentation/live modes are visibly distinct. Production authorization is a separate acceptance gate in issue #2.
 
-## Issue 6 — Inbox și notificări push
+## Issue 5 - Medical administration demo
 
-Evenimente persistate în inbox, abonare opțională per dispozitiv, expediere autorizată, payload generic, curățarea abonărilor expirate. Acceptare: notificare pe Android și iPhone instalat compatibil; refuzul permisiunii nu blochează aplicația; schimbarea utilizatorului sau organizației nu expune notificări străine.
+Fictional procedures and three cases: sourced answer, missing information and conflicting information. No patient data or clinical recommendations. Acceptance: reproducible flows; unknown information requests confirmation; drafts are not sent automatically. The first contact is exploratory and the real workflow has not yet been observed. The demo works locally without Supabase or Cloudflare.
 
-## Issue 7 — Deploy și pregătire pilot
+## Issue 6 - Inbox and push notifications
 
-Medii separate demo/pilot, SMTP validat, secrete server-side, cote și bugete, loguri redactate, export/restore verificat și procedură de rollback. Acceptare: demonstrație online verificată; autentificare, izolare și recuperare testate. Nu activăm costuri sau introducem date reale fără o decizie explicită pentru pilot.
+Persisted inbox events, opt-in subscriptions per device, authorized delivery, generic payloads and expired-subscription cleanup. Acceptance: notification delivery tested on Android and a compatible installed iPhone PWA; refusing permission does not block the app; switching users or organizations does not expose another user's notifications. Local inbox simulation can precede integration; live push follows authenticated access.
 
-## După primul demo
+## Issue 7 - Deployment and pilot readiness
 
-Distribuție pentru a testa reutilizarea nucleului, apoi transport dacă există un prospect. Implementăm integrările după observarea fluxurilor. Măsurăm timpul până la rezultat corect, corecturile și excepțiile; economiile financiare se discută numai pe baza datelor pilotului.
+Separate demo/pilot environments, validated SMTP, server-side secrets, quotas and budgets, redacted logs, verified export/restore and rollback. Acceptance: verified online demo; authentication, isolation and recovery tested. Do not enable paid services or introduce real data without an explicit pilot decision.
+
+## After the first demo
+
+Add distribution to test reuse of the core, then transport if a prospect warrants it. Implement integrations after observing actual workflows. Measure time to correct output, corrections and exceptions; financial savings require pilot evidence.
