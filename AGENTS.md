@@ -1,5 +1,11 @@
 # CORE AI — working rules
 
+## Language
+
+- All GitHub content must be in English: documentation, issues, pull requests, comments, commits, project fields, code identifiers and code comments.
+- Keep product UI localization separate from repository language. Romanian UI copy is allowed only as intentional localized product content.
+- Conversations with the owner may remain in Romanian.
+
 ## Scope and honesty
 
 - Preserve unrelated files and user changes.

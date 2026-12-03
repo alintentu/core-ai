@@ -1,33 +1,36 @@
 # CORE AI
 
-Platformă modulară pentru demonstrații și piloți de digitalizare: documente, reguli, AI și validare umană.
+A modular platform for business workflow demos and pilots: documents, rules, AI and human validation.
 
-## Stare
+## Status
 
-Inițializare și decizii de arhitectură. Aplicația, autentificarea, notificările și infrastructura nu sunt încă implementate sau publicate.
+Repository initialization and architecture planning. The application, authentication, notifications and infrastructure are not implemented or deployed yet.
 
-## Decizii confirmate
+Build the local application and synthetic demos first. Authentication and connections to Supabase and Cloudflare are deferred until the local workflows are ready. Prepare organization and identity contracts without claiming production security for the demo.
 
-- Repository public: `alintentu/core-ai`; numele produsului: CORE AI.
-- Acces numai prin invitație; fiecare organizație își vede propriile date.
-- Desktop și mobil, cu instalare PWA și notificări opționale.
-- Costuri zero la început; fără activarea abonamentelor sau consumului AI plătit implicit.
-- Cod public fără licență open-source, deocamdată. Publicarea nu acordă o licență generală de reutilizare comercială.
-- Date exclusiv sintetice în demo-uri și în exemplele publice.
+## Confirmed decisions
 
-## Stack propus
+- Public repository: `alintentu/core-ai`; product name: CORE AI.
+- Future pilot access is invitation-only, with data isolated by organization.
+- Desktop and mobile support, PWA installation and optional notifications.
+- Start without paid subscriptions or automatically enabled paid AI usage.
+- Public source without an open-source license for now. Publication does not grant a general commercial reuse license.
+- Use synthetic data exclusively in demos and public examples.
+- All GitHub content is in English. Product localization is a separate concern.
 
-React + TypeScript + Vite; Supabase PostgreSQL/Auth/Storage și Edge Functions; aplicație PWA cu manifest, service worker și Web Push. Hosting static pe Cloudflare Workers, în limita planului gratuit. Alegerea finală a serviciilor externe se verifică printr-un test de integrare înainte de lansare.
+## Proposed stack
 
-Node.js este instrumentul de dezvoltare/build; Supabase Edge Functions folosesc runtime Deno/TypeScript. Un serviciu Node.js separat se introduce când există o nevoie concretă de joburi sau biblioteci incompatibile.
+React + TypeScript + Vite; subsequently Supabase PostgreSQL/Auth/Storage and Edge Functions; a PWA with a manifest, service worker and Web Push. Static hosting on Cloudflare Workers within free-tier limits. Validate external integrations before release.
 
-## Documentație
+Node.js runs development/build tooling; Supabase Edge Functions use Deno/TypeScript. Introduce a separate Node.js service when jobs or incompatible libraries justify it.
 
-- [Arhitectură și decizii](docs/ARCHITECTURE.md)
-- [Etape și criterii de acceptare](docs/ROADMAP.md)
-- [Securitate](SECURITY.md)
-- [Reguli pentru contribuții și agenți](AGENTS.md)
+## Documentation
 
-## Pornire
+- [Architecture and decisions](docs/ARCHITECTURE.md)
+- [Delivery stages and acceptance criteria](docs/ROADMAP.md)
+- [Security](SECURITY.md)
+- [Contributor and agent instructions](AGENTS.md)
 
-Nu există încă o comandă de rulare: scaffold-ul aplicației urmează după inițializarea repository-ului și alinierea deciziilor. Documentația nu reprezintă funcționalități deja livrate.
+## Getting started
+
+There is no run command yet. Application scaffolding is the next delivery. These documents describe planned capabilities, not shipped features.
