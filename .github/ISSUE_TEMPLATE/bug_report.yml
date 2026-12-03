@@ -1,0 +1,14 @@
+name: Bug report
+description: Report a reproducible problem using synthetic data only.
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Include the module, scenario and expected versus actual behavior. Do not include private documents or credentials.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
