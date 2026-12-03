@@ -4,9 +4,9 @@ A modular platform for business workflow demos and pilots: documents, rules, AI 
 
 ## Status
 
-Repository initialization and architecture planning. The application, authentication, notifications and infrastructure are not implemented or deployed yet.
+A working local application with three industry modules, nine recorded scenarios and six fictional organizations. Each case includes sources, checks, an editable draft, human approval and history. Approved drafts can be downloaded.
 
-Build the local application and synthetic demos first. Authentication and connections to Supabase and Cloudflare are deferred until the local workflows are ready. Prepare organization and identity contracts without claiming production security for the demo.
+Authentication, live AI, database/cloud integrations and live push notifications are deferred. The application uses an in-memory adapter; edits and history reset when the page reloads. This is a synthetic presentation environment, not production authorization or customer-data storage.
 
 ## Confirmed decisions
 
@@ -28,9 +28,25 @@ Node.js runs development/build tooling; Supabase Edge Functions use Deno/TypeScr
 
 - [Architecture and decisions](docs/ARCHITECTURE.md)
 - [Delivery stages and acceptance criteria](docs/ROADMAP.md)
+- [Medical industry research and discovery plan](docs/MEDICAL_DISCOVERY.md)
+- [Demo walkthrough and verification limits](docs/DEMO_GUIDE.md)
 - [Security](SECURITY.md)
 - [Contributor and agent instructions](AGENTS.md)
 
 ## Getting started
 
-There is no run command yet. Application scaffolding is the next delivery. These documents describe planned capabilities, not shipped features.
+Use Node.js 22.23.5 (see `.nvmrc`) and npm 10 or later:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:5173. No accounts, environment variables or API keys are required.
+
+```sh
+npm run check      # typecheck, lint, domain/UI tests, build and service worker tests
+npm run preview   # serve the production build at http://127.0.0.1:4173
+```
+
+The asset-only service worker is registered only in production builds. Real-device installation and live push delivery are not yet validated. Start the server on loopback; do not expose the unauthenticated demo to real customer documents.

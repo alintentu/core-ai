@@ -27,7 +27,7 @@ supabase/
 tests/                 # domain rules and access boundaries
 ```
 
-These directories are planned and will be created during implementation.
+The frontend directories are implemented. The Supabase directories remain planned for the later integration phase. The local adapter stores synthetic cases in memory and is recreated on page reload; pending draft edits are scoped by organization and scenario for the current session.
 
 ## Case contract
 

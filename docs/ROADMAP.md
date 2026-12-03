@@ -12,6 +12,12 @@ Protect main with required checks and pull requests where the account/plan allow
 
 Build the application locally first: issue #1 -> #3 -> #4 -> #5. Then connect services and implement authenticated pilot access (#2), live notifications (#6) and deployment/pilot readiness (#7). Issue numbers are identifiers, not execution order. Local demos use synthetic data only.
 
+## Local implementation progress
+
+The first local release implements the shared workflow core, nine recorded scenarios across medical administration/distribution/transport, organization-scoped in-memory state, editable drafts, approvals, history and text export. It also includes responsive navigation, installation metadata/icons and a production asset-only service worker. Medical research is recorded in MEDICAL_DISCOVERY.md.
+
+Real authentication, database/cloud connections and push remain deferred. Physical-device installation checks and online deployment are not complete; issue #3 remains open for its device acceptance criteria.
+
 ## Issue 1 - Scaffold and CI
 
 React/TypeScript/Vite, router, modular structure, pinned dependencies and Node version, lockfile, secret-free configuration example and documented commands. CI: typecheck, lint, meaningful tests and build, with minimal permissions. Include PR and bug-report templates. Acceptance: installation from a clean checkout and all checks pass. No cloud accounts are required for local development.
