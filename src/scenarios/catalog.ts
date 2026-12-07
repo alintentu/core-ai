@@ -94,6 +94,11 @@ export const scenarios: Scenario[] = [
   },
   {
     id: "med-supplier",
+    clarification: {
+      recipient: "Clinic administrator (demo role)",
+      message:
+        "Please confirm which internal queue or contact should receive supplier delivery requests. The procedure identifies the administrator role but does not name a current contact. Reception will acknowledge receipt without approving a delivery slot.",
+    },
     module: "medical",
     reference: "ADM-002",
     category: "Missing information",
@@ -135,6 +140,11 @@ export const scenarios: Scenario[] = [
   },
   {
     id: "med-hours",
+    clarification: {
+      recipient: "Clinic administrator (demo role)",
+      message:
+        "Please confirm the administrative desk opening hours for Saturday. The approved handbook says closed, while the approved circular says 09:00–12:00 for the same period. Which schedule applies, and which document supersedes the other?",
+    },
     module: "medical",
     reference: "ADM-003",
     category: "Conflicting sources",
@@ -203,6 +213,11 @@ export const scenarios: Scenario[] = [
   },
   {
     id: "dist-ambiguous",
+    clarification: {
+      recipient: "Customer business contact (demo role)",
+      message:
+        "Please confirm the insulation grade (EPS 80 or EPS 100) and whether thickness “10” means 100 mm, for a quantity of 30 m². We have not selected a product or price.",
+    },
     module: "distribution",
     reference: "ORD-102",
     category: "Missing information",
@@ -242,6 +257,11 @@ export const scenarios: Scenario[] = [
   },
   {
     id: "dist-conflict",
+    clarification: {
+      recipient: "Customer business contact (demo role)",
+      message:
+        "Please confirm whether you require 12 or 21 units of FIX-01. Your email states 12 units, while the attached request sheet states 21. We will prepare the quotation after confirmation.",
+    },
     module: "distribution",
     reference: "ORD-103",
     category: "Conflicting sources",
@@ -315,6 +335,11 @@ export const scenarios: Scenario[] = [
   },
   {
     id: "tr-missing",
+    clarification: {
+      recipient: "Document coordinator (demo role)",
+      message:
+        "Please provide the signed CMR for shipment TR-1042 and confirm that its reference matches the transport order. The billing handover remains blocked until this document is checked.",
+    },
     module: "transport",
     reference: "TR-1042",
     category: "Missing information",
@@ -354,6 +379,11 @@ export const scenarios: Scenario[] = [
   },
   {
     id: "tr-conflict",
+    clarification: {
+      recipient: "Document coordinator (demo role)",
+      message:
+        "Please replace the attached TR-1041 CMR with the correct signed document for shipment TR-1044. Confirm that the replacement matches the order reference before billing handover.",
+    },
     module: "transport",
     reference: "TR-1044",
     category: "Conflicting sources",

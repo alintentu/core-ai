@@ -21,6 +21,20 @@ const prepare = (scenario = clean) =>
   );
 
 describe("human review boundary", () => {
+  it("restricts closure to reviewed reception work and preserves the approved revision", () => {
+    const run = (item: ReturnType<typeof prepare>, type: CaseAction) =>
+      transition(clean, item, type, "operator", "clinic-a");
+    const prepared = prepare();
+    expect(() => run(prepared, { type: "close" })).toThrow();
+    const approved = run(prepared, { type: "approve" });
+    expect(() =>
+      transition(clean, approved, { type: "close" }, "viewer", "clinic-a"),
+    ).toThrow();
+    const closed = run(approved, { type: "close" });
+    expect(closed.output).toBe(approved.output);
+    expect(closed.history.at(-1)?.action).toContain("closed");
+    expect(() => run(closed, { type: "edit", output: "changed" })).toThrow();
+  });
   it("does not approve an unprepared or empty draft", () => {
     expect(() =>
       transition(
@@ -121,6 +135,7 @@ describe("human review boundary", () => {
       "request",
       "approve",
       "reject",
+      "reopen",
     ].map((type) => ({ type }) as CaseAction);
     actions.push({ type: "edit", output: "changed" });
     for (const action of actions)
@@ -158,6 +173,41 @@ describe("human review boundary", () => {
       ),
     ).toThrow();
     expect(canApprove(clean, rejected, "operator")).toBe(false);
+  });
+  it("reopens only the rejected case with a new revision and retained history", () => {
+    const repository = createLocalRepository();
+    const other = transition(
+      clean,
+      prepare(),
+      { type: "approve" },
+      "operator",
+      "clinic-a",
+    );
+    repository.write(other);
+    const rejected = transition(
+      conflict,
+      prepare(conflict),
+      { type: "reject" },
+      "operator",
+      "clinic-a",
+    );
+    const reopened = transition(
+      conflict,
+      rejected,
+      { type: "reopen" },
+      "operator",
+      "clinic-a",
+    );
+    repository.write(reopened);
+    expect(reopened.status).toBe("review");
+    expect(reopened.revision).toBe(2);
+    expect(reopened.history).toHaveLength(rejected.history.length + 1);
+    expect(reopened.history.at(-1)?.action).toContain("reopened");
+    expect(canApprove(conflict, reopened, "operator")).toBe(false);
+    expect(repository.read("clinic-a", clean.id)).toEqual(other);
+    expect(() =>
+      transition(clean, other, { type: "reopen" }, "operator", "clinic-a"),
+    ).toThrow();
   });
 });
 

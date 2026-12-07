@@ -1,6 +1,7 @@
 export type ModuleId = "medical" | "distribution" | "transport";
 export type Role = "operator" | "viewer";
-export type CaseStatus = "new" | "review" | "waiting" | "approved" | "rejected";
+export type CaseStatus =
+  "new" | "review" | "waiting" | "approved" | "rejected" | "closed";
 export interface Source {
   id: string;
   title: string;
@@ -24,6 +25,7 @@ export interface Scenario {
   sources: Source[];
   checks: Check[];
   output: string;
+  clarification?: { recipient: string; message: string };
   resolution?: { label: string; output: string; source: Source };
 }
 export interface Organization {
@@ -47,7 +49,16 @@ export interface WorkflowCase {
   history: AuditEvent[];
 }
 export type CaseAction =
-  | { type: "prepare" | "resolve" | "request" | "approve" | "reject" }
+  | {
+      type:
+        | "prepare"
+        | "resolve"
+        | "request"
+        | "approve"
+        | "reject"
+        | "reopen"
+        | "close";
+    }
   | { type: "edit"; output: string };
 
 export function newCase(
@@ -113,7 +124,7 @@ export function transition(
       next.output = scenario.resolution.output;
       next.status = "review";
       next.revision += 1;
-      description = "Loaded synthetic administrator confirmation";
+      description = `Loaded synthetic source: ${scenario.resolution.source.title}`;
       break;
     case "request":
       if (item.status !== "review" || !blockers(scenario, item).length)
@@ -123,6 +134,7 @@ export function transition(
       break;
     case "edit":
       if (
+        item.status === "closed" ||
         item.status === "new" ||
         item.status === "rejected" ||
         item.status === "waiting"
@@ -142,11 +154,27 @@ export function transition(
       next.status = "approved";
       description = "Approved by simulated operator; nothing sent";
       break;
+    case "close":
+      if (scenario.module !== "medical" || item.status !== "approved")
+        throw new Error(
+          "Review and approve the reception response before closing.",
+        );
+      next.status = "closed";
+      description =
+        "Reception request closed locally with the approved response";
+      break;
     case "reject":
       if (item.status !== "review")
         throw new Error("Only a case under review can be rejected.");
       next.status = "rejected";
       description = "Draft rejected by simulated operator";
+      break;
+    case "reopen":
+      if (item.status !== "rejected")
+        throw new Error("Only a rejected case can be reopened.");
+      next.status = "review";
+      next.revision += 1;
+      description = "Case reopened for review; previous decisions retained";
       break;
   }
   next.history.push({
