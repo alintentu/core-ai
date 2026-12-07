@@ -1,3 +1,5 @@
+import { Reception } from "../modules/medical-admin/Reception";
+import { createDesk } from "../modules/medical-admin/desk";
 import { useEffect, useReducer, useRef, useState } from "react";
 import {
   Activity,
@@ -56,6 +58,7 @@ type InstallPrompt = Event & {
 };
 
 export function App() {
+  const medicalDesk = useRef(createDesk());
   const repository = useRef(createLocalRepository());
   const [, refresh] = useReducer((value) => value + 1, 0);
   const [moduleId, setModuleId] = useState<ModuleId>(moduleFromHash);
@@ -286,6 +289,7 @@ export function App() {
     } else setHelpOpen((value) => !value);
   }
 
+  if (moduleId === "medical") return <Reception desk={medicalDesk.current} />;
   return (
     <div className="app-shell">
       <a
@@ -411,11 +415,7 @@ export function App() {
             <span>Workspaces</span>
             <ChevronRight size={14} />
             <strong>
-              {moduleId === "medical"
-                ? "Medical administration"
-                : moduleId === "distribution"
-                  ? "Distribution"
-                  : "Transport"}
+              {moduleId === "distribution" ? "Distribution" : "Transport"}
             </strong>
           </div>
           <div className="topbar-actions">
@@ -453,9 +453,7 @@ export function App() {
           <div className="page-heading">
             <div>
               <div className="eyebrow">
-                {moduleId === "medical"
-                  ? "FRONT DESK · ADMINISTRATIVE REQUESTS"
-                  : "DOCUMENTS · RULES · HUMAN REVIEW"}
+                {"DOCUMENTS · RULES · HUMAN REVIEW"}
               </div>
               <h1 ref={workspaceHeading} tabIndex={-1}>
                 {module.name}
@@ -512,11 +510,7 @@ export function App() {
               aria-pressed={filter === "attention"}
             >
               <CircleAlert size={18} />
-              <span>
-                {moduleId === "medical"
-                  ? "Waiting for reply"
-                  : "Flagged examples"}
-              </span>
+              <span>{"Flagged examples"}</span>
               <strong>{attentionCount}</strong>
             </button>
             <button
@@ -584,10 +578,7 @@ export function App() {
                     >
                       <option value="all">All statuses</option>
                       {Object.entries(statusNames)
-                        .filter(
-                          ([value]) =>
-                            moduleId === "medical" || value !== "closed",
-                        )
+                        .filter(([value]) => value !== "closed")
                         .map(([value, label]) => (
                           <option key={value} value={value}>
                             {label}
@@ -636,9 +627,7 @@ export function App() {
                           ? "Try another search or clear the filters."
                           : filter === "approved"
                             ? "Prepare and review a case to see approved work here."
-                            : moduleId === "medical"
-                              ? "No reception requests are waiting for confirmation."
-                              : "No cases currently need clarification."}
+                            : "No cases currently need clarification."}
                       </p>
                       <button
                         className="button secondary"
@@ -688,28 +677,7 @@ export function App() {
                     <MessageSquare size={15} /> INCOMING REQUEST
                   </span>
                   <p>{scenario.request}</p>
-                  {moduleId === "medical" && item.status !== "new" && (
-                    <div className="reception-next">
-                      <strong>
-                        {item.status === "closed"
-                          ? "Desk record"
-                          : "Next at reception"}
-                      </strong>
-                      <span>
-                        {item.status === "closed"
-                          ? "Closed with the reviewed response. The decision and source remain available for this session."
-                          : item.status === "approved"
-                            ? "The response is approved. Download it if needed, then close the desk request."
-                            : item.status === "waiting"
-                              ? `Awaiting confirmation from ${scenario.clarification?.recipient}. Keep the response on hold until supporting evidence arrives.`
-                              : item.status === "rejected"
-                                ? "Reopen the request if reception needs to revise the response."
-                                : currentBlockers.length
-                                  ? `Ask ${scenario.clarification?.recipient} to confirm the missing or conflicting detail before quoting an answer.`
-                                  : "Compare the proposed answer with the cited procedure, then approve or revise it."}
-                      </span>
-                    </div>
-                  )}
+
                   {item.status === "new" && (
                     <div className="prepare-bar">
                       <button
@@ -846,11 +814,9 @@ export function App() {
                       <div>
                         <span className="field-label">PROPOSED OUTPUT</span>
                         <h3>
-                          {moduleId === "medical"
-                            ? "Response draft"
-                            : moduleId === "distribution"
-                              ? "Quotation draft"
-                              : "Handover draft"}
+                          {moduleId === "distribution"
+                            ? "Quotation draft"
+                            : "Handover draft"}
                         </h3>
                       </div>
                       <span className="recorded-label">Recorded</span>
@@ -1033,18 +999,7 @@ export function App() {
                               Reject draft
                             </button>
                           )}
-                          {moduleId === "medical" &&
-                            item.status === "approved" &&
-                            !editing && (
-                              <button
-                                className="button primary"
-                                disabled={role === "viewer"}
-                                onClick={() => act({ type: "close" })}
-                              >
-                                <Check size={16} />
-                                Close reception request
-                              </button>
-                            )}
+
                           {["approved", "closed"].includes(item.status) &&
                             !editing && (
                               <button
@@ -1182,6 +1137,7 @@ export function App() {
                 className="button primary"
                 onClick={() => {
                   repository.current = createLocalRepository();
+                  medicalDesk.current.reset();
                   refresh();
                   setDrafts({});
                   setClarificationDrafts({});

@@ -92,3 +92,35 @@ The GPT-6.2 Astra developer delivered one frozen reception-focused candidate. It
 Validation passed: TypeScript, ESLint, 36 application/domain/component tests, production build and four service-worker tests. The build identifier is `3ea74508c2f3`.
 
 The independent designer's hidden browser was unavailable for this candidate. The coordinator supplied unaltered initial desktop/mobile screenshots and accessibility states; mobile dimensions were verified as 390×844, while the desktop used the default browser surface (approximately 894px image width). This bounded evidence review is distinct from the earlier direct browser review. No new overall 9/10 result or full interaction verification is claimed. Further redesign remains paused for the owner discussion.
+
+## Romanian reception register: 2026-12-07
+
+Following the owner's approval of a useful reception flow and Romanian product copy, the implementation agent delivered a dedicated medical register. Its three fictional enquiries cover tariff/paperwork verification, appointment proposals and conflicting administrative instructions. Human approval is required before local closure. Shift handover requires another team and a continuation note; unresolved work retains its previous state rather than becoming resolved. Distribution and transport remain separate, working document-review demos.
+
+The independent designer received only rendered screenshots and raw accessibility states, without implementation rationale or a target score. Browser access was unavailable. The coordinator directly exercised proposal/approval and unresolved handover, resumption and simulated administrator confirmation; these are mediated observations for the reviewer.
+
+| Supported dimension | Subjective rating |
+| --- | --- |
+| Task clarity and Romanian copy | 8.5/10 |
+| Visual hierarchy and polish | 8.5/10 |
+| Readability | 8.0/10 |
+| Mobile layout, sampled state | 8.0/10 |
+
+No overall usability/recovery score was assigned. The evidence does not establish a 9/10 result or readiness for real clinic operations.
+
+### Findings and follow-up
+
+- The designer requested verification of apparent mobile right-edge clipping. At a 390px viewport, the coordinator measured a 375px document client width and scroll width, with no reception element extending beyond that client width. The sampled screenshot excludes scrollbar space; horizontal page overflow was not observed in that state.
+- Source provenance was hidden behind an expandable section next to a prominent confirmation action. Visible title/version cues now appear beside the fee and required-document summaries; full source text remains expandable.
+- Mobile filters now form a two-by-two grid at narrow widths. Supporting metadata is still relatively small, and an isolated handed-over label does not identify its recipient until opening the detail.
+- An independent read-only code review found stale clipboard-success feedback after revision and a pending slot-change action enabled in observer mode. Both were corrected with component regressions. Domain guards already rejected observer mutations.
+
+The code reviewer found no material bypass in the declared simulation: approval rechecks service/time/occupancy, clinic state is isolated, approved handover and closure retain allocation, and revision releases it. This is not server-side authorization or a production security review.
+
+Both P3 code findings were independently rechecked with five reception component tests passing. The designer rechecked the frozen source cues and mobile filter layout in two fresh images and confirmed both corrections without assigning a new overall score. At the sampled 320px viewport, the coordinator measured a 305px document client/scroll width with no reception element extending beyond it; this does not establish physical-device behavior.
+
+Final frozen build: `3dca753ac6fc`. The pinned full check passed typecheck, lint, all 43 application/domain/component tests, production build and four service-worker tests. An earlier run timed out on the unchanged distribution clarification test while a browser process ran concurrently; the unchanged suite passed when rerun alone.
+
+### Verification limits
+
+The designer inspected four initial images and their accessibility states, followed by two focused correction images. Complete keyboard/screen-reader traversal, comprehensive mobile interaction, physical phones, installation, real authentication, live AI, external calendar writes and durable storage are not established by this review. A real reception discovery session remains necessary to validate the workflow hypothesis.

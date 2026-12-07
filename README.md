@@ -4,7 +4,7 @@ A modular platform for business workflow demos and pilots: documents, rules, AI 
 
 ## Status
 
-A working local application with three industry modules, nine recorded scenarios and six fictional organizations. Each case includes sources, checks, an editable draft, human approval and history. Approved drafts can be downloaded.
+A working local application with three industry modules and six fictional organizations. The Romanian medical reception workspace includes three synthetic enquiries, tariff/document review, simulated appointment availability, editable answers, human approval, closure and assigned shift handover. Distribution and transport retain their recorded document-review scenarios and approved-draft downloads.
 
 Authentication, live AI, database/cloud integrations and live push notifications are deferred. The application uses an in-memory adapter; edits and history reset when the page reloads. This is a synthetic presentation environment, not production authorization or customer-data storage.
 
