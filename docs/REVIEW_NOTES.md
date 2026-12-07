@@ -1,5 +1,7 @@
 # Local demo review
 
+For subsequent frontend iterations, reviewer scores and the current Astra candidate's verification limits, see [Frontend review](FRONTEND_REVIEW.md). This document records the original local release review.
+
 ## Independent review roles
 
 - Domain/code reviewer: workflow transitions, organization/scenario isolation, approvals, exports and service-worker safety.

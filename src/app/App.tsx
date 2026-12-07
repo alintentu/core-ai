@@ -1,8 +1,8 @@
+import { Reception } from "../modules/medical-admin/Reception";
+import { createDesk } from "../modules/medical-admin/desk";
 import { useEffect, useReducer, useRef, useState } from "react";
 import {
   Activity,
-  ArrowUpRight,
-  BookOpen,
   Check,
   CheckCheck,
   ChevronRight,
@@ -17,6 +17,7 @@ import {
   MessageSquare,
   Package,
   RotateCcw,
+  Search,
   ShieldCheck,
   Sparkles,
   Truck,
@@ -33,9 +34,14 @@ import {
   type Role,
 } from "../core/workflow";
 import { modules, organizations, scenarios } from "../scenarios/catalog";
+import { SourceViewer } from "../components/SourceViewer";
+import { AutoGrowTextarea } from "../components/AutoGrowTextarea";
+import { ClarificationComposer } from "../components/ClarificationComposer";
+import { exampleKind } from "./presentation";
 
 const icons = { medical: Activity, distribution: Package, transport: Truck };
 const statusNames: Record<CaseStatus, string> = {
+  closed: "Closed locally",
   new: "Not prepared",
   review: "In review",
   waiting: "Awaiting confirmation",
@@ -52,6 +58,7 @@ type InstallPrompt = Event & {
 };
 
 export function App() {
+  const medicalDesk = useRef(createDesk());
   const repository = useRef(createLocalRepository());
   const [, refresh] = useReducer((value) => value + 1, 0);
   const [moduleId, setModuleId] = useState<ModuleId>(moduleFromHash);
@@ -62,7 +69,12 @@ export function App() {
   const [role, setRole] = useState<Role>("operator");
   const [filter, setFilter] = useState<"all" | "attention" | "approved">("all");
   const [mobileNav, setMobileNav] = useState(false);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<CaseStatus | "all">("all");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [clarificationDrafts, setClarificationDrafts] = useState<
+    Record<string, string>
+  >({});
   const [tab, setTab] = useState<"sources" | "history">("sources");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -77,6 +89,9 @@ export function App() {
   const menuClose = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   const caseHeading = useRef<HTMLHeadingElement>(null);
+  const [queueOpen, setQueueOpen] = useState(false);
+  const workspaceHeading = useRef<HTMLHeadingElement>(null);
+  const previousModule = useRef(moduleId);
   const wasMenuOpen = useRef(false);
 
   useEffect(() => {
@@ -86,6 +101,9 @@ export function App() {
       setOrganizationId(organizations.find((org) => org.module === id)!.id);
       setSelectedId("");
       setFilter("all");
+      setQuery("");
+      setStatusFilter("all");
+      setQueueOpen(false);
       setTab("sources");
       setMobileNav(false);
       setMessage("");
@@ -112,6 +130,22 @@ export function App() {
     wasMenuOpen.current = mobileNav;
   }, [mobileNav]);
 
+  useEffect(() => {
+    if (previousModule.current !== moduleId) {
+      workspaceHeading.current?.focus({ preventScroll: true });
+      document
+        .getElementById("workspace")
+        ?.scrollIntoView?.({ block: "start" });
+      previousModule.current = moduleId;
+    }
+  }, [moduleId]);
+
+  function jumpTo(section: string) {
+    const target = document.getElementById(section);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: "start" });
+  }
+
   const module = modules.find((item) => item.id === moduleId)!;
   const organization = organizations.find(
     (item) => item.id === organizationId,
@@ -121,6 +155,7 @@ export function App() {
   const needsAttention = (id: string) => {
     const scenario = available.find((item) => item.id === id)!;
     const item = getCase(id);
+    if (moduleId === "medical") return item.status === "waiting";
     return item.status !== "rejected" && blockers(scenario, item).length > 0;
   };
   const attentionCount = available.filter((item) =>
@@ -129,19 +164,38 @@ export function App() {
   const approvedCount = available.filter(
     (item) => getCase(item.id).status === "approved",
   ).length;
-  const visible = available.filter(
-    (item) =>
+  const visible = available.filter((entry) => {
+    const record = getCase(entry.id);
+    const matchesQueue =
       filter === "all" ||
       (filter === "attention"
-        ? needsAttention(item.id)
-        : getCase(item.id).status === "approved"),
-  );
+        ? needsAttention(entry.id)
+        : record.status === "approved");
+    const matchesSearch = (
+      entry.reference +
+      " " +
+      entry.title +
+      " " +
+      entry.category +
+      " " +
+      exampleKind(entry.category)
+    )
+      .toLowerCase()
+      .includes(query.trim().toLowerCase());
+    return (
+      matchesQueue &&
+      matchesSearch &&
+      (statusFilter === "all" || record.status === statusFilter)
+    );
+  });
   const scenario = visible.find((item) => item.id === selectedId) ?? visible[0];
   const item = scenario ? getCase(scenario.id) : null;
   const key = scenario ? `${organizationId}:${scenario.id}` : "";
   const draft = drafts[key] === undefined ? null : { key, text: drafts[key] };
   const editing = draft !== null;
   const dirty = editing && draft.text !== item?.output;
+  const canEdit =
+    role === "operator" && item && ["review", "approved"].includes(item.status);
   const currentBlockers = scenario && item ? blockers(scenario, item) : [];
   const sourceList = scenario
     ? [
@@ -166,9 +220,13 @@ export function App() {
       repository.current.write(next);
       refresh();
       setSelectedId(scenario.id);
+      setStatusFilter("all");
       if (
         (filter === "attention" &&
-          (!blockers(scenario, next).length || next.status === "rejected")) ||
+          (moduleId === "medical"
+            ? next.status !== "waiting"
+            : !blockers(scenario, next).length ||
+              next.status === "rejected")) ||
         (filter === "approved" && next.status !== "approved")
       )
         setFilter("all");
@@ -183,15 +241,21 @@ export function App() {
     }
   }
   function selectCase(id: string) {
+    setQueueOpen(false);
     setSelectedId(id);
     setMessage("");
     setError("");
     setTab("sources");
     if (window.matchMedia?.("(max-width: 620px)").matches)
-      setTimeout(() => caseHeading.current?.focus(), 0);
+      setTimeout(() => {
+        caseHeading.current?.focus();
+        caseHeading.current?.scrollIntoView?.({ block: "start" });
+      }, 0);
   }
   function changeFilter(value: typeof filter) {
     setFilter(value);
+    setQuery("");
+    setStatusFilter("all");
     selectCase("");
   }
   function closeReset() {
@@ -199,7 +263,13 @@ export function App() {
     resetTrigger.current?.focus();
   }
   function exportDraft() {
-    if (!item || !scenario || item.status !== "approved" || dirty) return;
+    if (
+      !item ||
+      !scenario ||
+      !["approved", "closed"].includes(item.status) ||
+      editing
+    )
+      return;
     const text = `CORE AI — SYNTHETIC DEMO\n${organization.name} · ${scenario.reference} · revision ${item.revision}\nRecorded example; not a live AI result. Nothing sent externally.\n\n${item.output}\n\nHISTORY\n${item.history.map((event) => `${event.at} · r${event.revision} · ${event.action}`).join("\n")}`;
     const url = URL.createObjectURL(
       new Blob([text], { type: "text/plain;charset=utf-8" }),
@@ -219,6 +289,7 @@ export function App() {
     } else setHelpOpen((value) => !value);
   }
 
+  if (moduleId === "medical") return <Reception desk={medicalDesk.current} />;
   return (
     <div className="app-shell">
       <a
@@ -303,16 +374,6 @@ export function App() {
             );
           })}
         </nav>
-        <div className="sidebar-note">
-          <span className="small-kicker">A PRACTICAL START</span>
-          <p>
-            One workflow.
-            <br />A clearer next step.
-          </p>
-          <span>
-            Explore sources, spot exceptions and keep a person in control.
-          </span>
-        </div>
         <div className="sidebar-bottom">
           <span className="environment">
             <span />
@@ -339,7 +400,7 @@ export function App() {
           aria-label="Close navigation overlay"
         />
       )}
-      <div className="main-shell" inert={mobileNav}>
+      <div className="main-shell" inert={mobileNav || resetOpen}>
         <header className="topbar">
           <div className="breadcrumb">
             <button
@@ -354,11 +415,7 @@ export function App() {
             <span>Workspaces</span>
             <ChevronRight size={14} />
             <strong>
-              {moduleId === "medical"
-                ? "Medical administration"
-                : moduleId === "distribution"
-                  ? "Distribution"
-                  : "Transport"}
+              {moduleId === "distribution" ? "Distribution" : "Transport"}
             </strong>
           </div>
           <div className="topbar-actions">
@@ -395,8 +452,12 @@ export function App() {
         <main id="workspace" className="workspace" tabIndex={-1}>
           <div className="page-heading">
             <div>
-              <div className="eyebrow">DOCUMENTS · RULES · HUMAN REVIEW</div>
-              <h1>{module.name}</h1>
+              <div className="eyebrow">
+                {"DOCUMENTS · RULES · HUMAN REVIEW"}
+              </div>
+              <h1 ref={workspaceHeading} tabIndex={-1}>
+                {module.name}
+              </h1>
               <p>{module.description}</p>
             </div>
             <label className="organization-picker">
@@ -408,8 +469,11 @@ export function App() {
                   setOrganizationId(event.target.value);
                   setSelectedId("");
                   setFilter("all");
+                  setQuery("");
+                  setStatusFilter("all");
                   setMessage("");
                   setError("");
+                  setQueueOpen(false);
                   setTab("sources");
                 }}
               >
@@ -426,12 +490,11 @@ export function App() {
           <div className="demo-notice">
             <ShieldCheck size={17} />
             <span>
-              <strong>A safe space to explore.</strong> Fictional organizations
-              and recorded examples. No authentication, live AI or external
-              connections.
+              <strong>Demo workspace.</strong> Synthetic data and recorded
+              outputs. Changes reset on reload. No external actions.
             </span>
           </div>
-          <div className="queue-summary" aria-label="Filter cases">
+          <div className="queue-summary" role="group" aria-label="Filter cases">
             <button
               className={filter === "all" ? "selected" : ""}
               onClick={() => changeFilter("all")}
@@ -447,7 +510,7 @@ export function App() {
               aria-pressed={filter === "attention"}
             >
               <CircleAlert size={18} />
-              <span>Need clarification</span>
+              <span>{"Flagged examples"}</span>
               <strong>{attentionCount}</strong>
             </button>
             <button
@@ -468,55 +531,113 @@ export function App() {
                   {visible.length} {visible.length === 1 ? "case" : "cases"}
                 </span>
               </div>
-              <div className="case-list">
-                {visible.map((entry) => {
-                  const record = getCase(entry.id);
-                  return (
-                    <button
-                      key={entry.id}
-                      className={`case-card ${scenario?.id === entry.id ? "case-selected" : ""}`}
-                      onClick={() => selectCase(entry.id)}
-                      aria-pressed={scenario?.id === entry.id}
-                    >
-                      <span className="case-reference">
-                        {entry.reference}
-                        <ChevronRight size={15} />
-                      </span>
-                      <strong>{entry.title}</strong>
-                      <span className="case-category">{entry.category}</span>
-                      <span className={`status status-${record.status}`}>
-                        <span />
-                        {statusNames[record.status]}
-                      </span>
-                    </button>
-                  );
-                })}
-                {!visible.length && (
-                  <div className="queue-empty">
-                    <FileCheck2 size={26} />
-                    <strong>
-                      {filter === "approved" ? "No approvals yet" : "All clear"}
-                    </strong>
-                    <p>
-                      {filter === "approved"
-                        ? "Prepare and review a case to see approved work here."
-                        : "No cases currently need clarification."}
-                    </p>
-                    <button
-                      className="button secondary"
-                      onClick={() => changeFilter("all")}
-                    >
-                      View all cases
-                    </button>
-                  </div>
-                )}
-              </div>
-              <div className="queue-footnote">
-                <BookOpen size={16} />
+              <button
+                className="queue-toggle"
+                aria-expanded={queueOpen}
+                aria-controls="queue-content"
+                onClick={() => setQueueOpen(!queueOpen)}
+              >
                 <span>
-                  Each scenario includes its sources and a reproducible review
-                  path.
+                  <ClipboardList size={17} /> Work queue{" "}
+                  <strong>{visible.length}</strong>
                 </span>
+                <span>
+                  {queueOpen ? "Close" : "Browse"} <ChevronRight size={16} />
+                </span>
+              </button>
+              <div id="queue-content" className={queueOpen ? "queue-open" : ""}>
+                <div className="queue-tools">
+                  <label className="queue-search">
+                    <Search size={16} aria-hidden="true" />
+                    <span className="sr-only">Search cases</span>
+                    <input
+                      type="search"
+                      value={query}
+                      placeholder="Search cases…"
+                      onChange={(event) => {
+                        setQuery(event.target.value);
+                        setSelectedId("");
+                        setMessage("");
+                        setError("");
+                      }}
+                    />
+                  </label>
+                  <label className="queue-status">
+                    <span>Status</span>
+                    <select
+                      aria-label="Filter by case status"
+                      value={statusFilter}
+                      onChange={(event) => {
+                        setStatusFilter(
+                          event.target.value as CaseStatus | "all",
+                        );
+                        setSelectedId("");
+                        setMessage("");
+                        setError("");
+                      }}
+                    >
+                      <option value="all">All statuses</option>
+                      {Object.entries(statusNames)
+                        .filter(([value]) => value !== "closed")
+                        .map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                </div>
+                <div className="case-list">
+                  {visible.map((entry) => {
+                    const record = getCase(entry.id);
+                    return (
+                      <button
+                        key={entry.id}
+                        className={`case-card ${scenario?.id === entry.id ? "case-selected" : ""}`}
+                        onClick={() => selectCase(entry.id)}
+                        aria-pressed={scenario?.id === entry.id}
+                      >
+                        <span className="case-reference">
+                          {entry.reference}
+                          <ChevronRight size={15} />
+                        </span>
+                        <strong>{entry.title}</strong>
+                        <span className="case-category">
+                          Example: {exampleKind(entry.category)}
+                        </span>
+                        <span className={`status status-${record.status}`}>
+                          <span />
+                          {statusNames[record.status]}
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {!visible.length && (
+                    <div className="queue-empty">
+                      <FileCheck2 size={26} />
+                      <strong>
+                        {query.trim() || statusFilter !== "all"
+                          ? "No matching cases"
+                          : filter === "approved"
+                            ? "No approvals yet"
+                            : "All clear"}
+                      </strong>
+                      <p>
+                        {query.trim() || statusFilter !== "all"
+                          ? "Try another search or clear the filters."
+                          : filter === "approved"
+                            ? "Prepare and review a case to see approved work here."
+                            : "No cases currently need clarification."}
+                      </p>
+                      <button
+                        className="button secondary"
+                        onClick={() => changeFilter("all")}
+                      >
+                        View all cases
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </section>
             {scenario && item ? (
@@ -540,27 +661,47 @@ export function App() {
                     {statusNames[item.status]}
                   </span>
                 </div>
-                <div className="review-path" aria-label="Workflow progress">
-                  <span className="path-done">
-                    <Check size={13} /> Request
-                  </span>
-                  <span className={item.status !== "new" ? "path-done" : ""}>
-                    Checks
-                  </span>
-                  <span
-                    className={item.status === "approved" ? "path-done" : ""}
-                  >
-                    Human approval
-                  </span>
-                </div>
-                <div className="request-block">
+                <nav className="case-navigation" aria-label="Case sections">
+                  <button onClick={() => jumpTo("case-request")}>
+                    <MessageSquare size={15} /> Request
+                  </button>
+                  <button onClick={() => jumpTo("case-evidence")}>
+                    <FileText size={15} /> Evidence
+                  </button>
+                  <button onClick={() => jumpTo("case-output")}>
+                    <FileCheck2 size={15} /> Output
+                  </button>
+                </nav>
+                <div className="request-block" id="case-request" tabIndex={-1}>
                   <span className="field-label">
                     <MessageSquare size={15} /> INCOMING REQUEST
                   </span>
                   <p>{scenario.request}</p>
+
+                  {item.status === "new" && (
+                    <div className="prepare-bar">
+                      <button
+                        className="button primary"
+                        disabled={role === "viewer"}
+                        onClick={() => act({ type: "prepare" })}
+                      >
+                        <Sparkles size={16} />
+                        {module.verb}
+                      </button>
+                      <span>
+                        {role === "viewer"
+                          ? "Read only. Switch the simulated role to Operator below."
+                          : "Prepare a recorded example. Then review evidence before approval."}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div className="detail-grid">
-                  <div className="evidence-column">
+                  <div
+                    className="evidence-column"
+                    id="case-evidence"
+                    tabIndex={-1}
+                  >
                     <div
                       className="tabs"
                       role="group"
@@ -591,20 +732,15 @@ export function App() {
                       aria-labelledby="sources-tab"
                       hidden={tab !== "sources"}
                     >
-                      {sourceList.map((source) => (
-                        <article className="source-card" key={source.id}>
-                          <span className="source-icon">
-                            <FileText size={17} />
-                          </span>
-                          <div>
-                            <h3>{source.title}</h3>
-                            <span className="source-version">
-                              VERSION {source.version}
-                            </span>
-                            <p>{source.text}</p>
-                          </div>
-                        </article>
-                      ))}
+                      <SourceViewer
+                        key={key + ":" + sourceList.length}
+                        sources={sourceList}
+                        initialSourceId={
+                          item.resolved && scenario.resolution
+                            ? scenario.resolution.source.id
+                            : sourceList[0].id
+                        }
+                      />
                     </div>
                     <div
                       id="history-panel"
@@ -664,7 +800,7 @@ export function App() {
                               </strong>
                               <p>
                                 {!check.passed && item.resolved
-                                  ? "Addressed by the added synthetic confirmation source."
+                                  ? `Verified against ${scenario.resolution?.source.title}.`
                                   : check.detail}
                               </p>
                             </div>
@@ -673,16 +809,14 @@ export function App() {
                       })}
                     </div>
                   </div>
-                  <div className="draft-column">
+                  <div className="draft-column" id="case-output" tabIndex={-1}>
                     <div className="draft-header">
                       <div>
                         <span className="field-label">PROPOSED OUTPUT</span>
                         <h3>
-                          {moduleId === "medical"
-                            ? "Response draft"
-                            : moduleId === "distribution"
-                              ? "Quotation draft"
-                              : "Handover draft"}
+                          {moduleId === "distribution"
+                            ? "Quotation draft"
+                            : "Handover draft"}
                         </h3>
                       </div>
                       <span className="recorded-label">Recorded</span>
@@ -697,47 +831,56 @@ export function App() {
                           Prepare the recorded example, then review its sources
                           and checks before approving.
                         </p>
-                        <button
-                          className="button primary"
-                          disabled={role === "viewer"}
-                          onClick={() => act({ type: "prepare" })}
-                        >
-                          <Sparkles size={16} />
-                          {module.verb}
-                        </button>
-                        {role === "viewer" && (
-                          <p className="disabled-reason">
-                            Switch to the simulated operator role below.
-                          </p>
-                        )}
                       </div>
                     ) : (
                       <>
-                        <label className="sr-only" htmlFor="draft-output">
-                          Proposed output draft
-                        </label>
-                        <textarea
-                          id="draft-output"
-                          value={editing ? draft.text : item.output}
-                          readOnly={
-                            role === "viewer" ||
-                            item.status === "waiting" ||
-                            item.status === "rejected"
-                          }
-                          onChange={(event) =>
-                            setDrafts((current) => ({
-                              ...current,
-                              [key]: event.target.value,
-                            }))
-                          }
-                        />
+                        {editing && canEdit ? (
+                          <>
+                            <label className="sr-only" htmlFor="draft-output">
+                              Proposed output draft
+                            </label>
+                            <AutoGrowTextarea
+                              id="draft-output"
+                              value={draft.text}
+                              onChange={(event) =>
+                                setDrafts((current) => ({
+                                  ...current,
+                                  [key]: event.target.value,
+                                }))
+                              }
+                            />
+                          </>
+                        ) : (
+                          <div
+                            className="draft-reading"
+                            role="region"
+                            aria-label="Proposed output draft"
+                          >
+                            <p>{editing ? draft.text : item.output}</p>
+                          </div>
+                        )}
+                        {!editing && canEdit && (
+                          <button
+                            className="button secondary edit-draft"
+                            onClick={() =>
+                              setDrafts((current) => ({
+                                ...current,
+                                [key]: item.output,
+                              }))
+                            }
+                          >
+                            Edit draft
+                          </button>
+                        )}
                         <div className="draft-controls">
-                          {dirty ? (
+                          {editing ? (
                             <>
                               <button
                                 className="button primary"
                                 disabled={
-                                  role === "viewer" || !draft.text.trim()
+                                  role === "viewer" ||
+                                  !dirty ||
+                                  !draft.text.trim()
                                 }
                                 onClick={() =>
                                   act({ type: "edit", output: draft.text })
@@ -749,7 +892,7 @@ export function App() {
                                 className="button ghost"
                                 onClick={discardDraft}
                               >
-                                Discard edits
+                                Cancel editing
                               </button>
                               <p className="disabled-reason">
                                 Unsaved edits stay with this case for this
@@ -777,6 +920,24 @@ export function App() {
                                   ? "Confirmation requested locally"
                                   : "Draft clarification request"}
                               </button>
+                              {item.status === "waiting" &&
+                                scenario.clarification && (
+                                  <ClarificationComposer
+                                    key={key}
+                                    recipient={scenario.clarification.recipient}
+                                    message={
+                                      clarificationDrafts[key] ??
+                                      scenario.clarification.message
+                                    }
+                                    readOnly={role === "viewer"}
+                                    onChange={(text) =>
+                                      setClarificationDrafts((current) => ({
+                                        ...current,
+                                        [key]: text,
+                                      }))
+                                    }
+                                  />
+                                )}
                               {scenario.resolution && (
                                 <button
                                   className="button ghost confirmation"
@@ -784,10 +945,14 @@ export function App() {
                                   onClick={() => act({ type: "resolve" })}
                                 >
                                   {scenario.resolution.label}
-                                  <ArrowUpRight size={15} />
                                 </button>
                               )}
                             </>
+                          ) : item.status === "closed" ? (
+                            <div className="approved-notice">
+                              <CheckCheck size={18} />
+                              <strong>Reception request closed</strong>
+                            </div>
                           ) : item.status === "approved" ? (
                             <div className="approved-notice">
                               <CheckCheck size={18} />
@@ -800,9 +965,20 @@ export function App() {
                               </div>
                             </div>
                           ) : item.status === "rejected" ? (
-                            <div className="blocker-notice">
-                              Rejected. Reset the demo to explore this case
-                              again.
+                            <div className="reopen-notice">
+                              <p>
+                                This draft was rejected. Reopen this case to
+                                revise it; other cases and history stay
+                                unchanged.
+                              </p>
+                              <button
+                                className="button secondary"
+                                disabled={role === "viewer"}
+                                onClick={() => act({ type: "reopen" })}
+                              >
+                                <RotateCcw size={16} />
+                                Reopen case
+                              </button>
                             </div>
                           ) : (
                             <button
@@ -814,7 +990,7 @@ export function App() {
                               Approve draft
                             </button>
                           )}
-                          {!dirty && item.status === "review" && (
+                          {!editing && item.status === "review" && (
                             <button
                               className="button ghost reject"
                               disabled={role === "viewer"}
@@ -823,15 +999,17 @@ export function App() {
                               Reject draft
                             </button>
                           )}
-                          {item.status === "approved" && !dirty && (
-                            <button
-                              className="button secondary"
-                              onClick={exportDraft}
-                            >
-                              <Download size={16} />
-                              Download approved draft
-                            </button>
-                          )}
+
+                          {["approved", "closed"].includes(item.status) &&
+                            !editing && (
+                              <button
+                                className="button secondary"
+                                onClick={exportDraft}
+                              >
+                                <Download size={16} />
+                                Download approved draft
+                              </button>
+                            )}
                         </div>
                       </>
                     )}
@@ -884,18 +1062,30 @@ export function App() {
               <section className="detail-empty">
                 <FileCheck2 size={38} />
                 <h2>
-                  {filter === "approved"
-                    ? "Your approved work will appear here"
-                    : "No cases need attention"}
+                  {query.trim() || statusFilter !== "all"
+                    ? "No matching case selected"
+                    : filter === "approved"
+                      ? "Your approved work will appear here"
+                      : "No cases need attention"}
                 </h2>
-                <p>Select “Demo cases” to explore another workflow.</p>
+                <p>
+                  {query.trim() || statusFilter !== "all"
+                    ? "Clear your search or filters to return to the work queue."
+                    : "Select “Demo cases” to explore another workflow."}
+                </p>
+                <button
+                  className="button secondary"
+                  onClick={() => changeFilter("all")}
+                >
+                  Show all demo cases
+                </button>
               </section>
             )}
           </div>
 
           <footer className="page-footer">
             <span>CORE AI · Local workflow studio</span>
-            <span>Evidence first. Human decision.</span>
+            <span>Recorded examples · Human approval required</span>
           </footer>
         </main>
       </div>
@@ -947,10 +1137,14 @@ export function App() {
                 className="button primary"
                 onClick={() => {
                   repository.current = createLocalRepository();
+                  medicalDesk.current.reset();
                   refresh();
                   setDrafts({});
+                  setClarificationDrafts({});
                   setFilter("all");
                   setSelectedId("");
+                  setQuery("");
+                  setStatusFilter("all");
                   setError("");
                   setMessage("All synthetic demo cases have been reset.");
                   closeReset();
