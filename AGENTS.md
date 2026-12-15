@@ -26,6 +26,7 @@
 
 ## Delivery
 
+- For substantial frontend changes, use a separate implementation agent followed by an independent UI/UX reviewer. Keep the reviewer's context free of design rationale and the acceptance score. Record the review scope, subjective ratings, findings and verification limits; fix observed usability problems and re-test the frozen build.
 - Work on codex/* branches after the initial repository bootstrap; use pull requests into main.
 - Pin toolchain and dependency versions during scaffolding; commit the lockfile.
 - CI must run type checks, appropriate linting, tests and a production build once those tools exist.

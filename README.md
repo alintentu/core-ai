@@ -1,52 +1,29 @@
-# CORE AI
+# CORE AI — public workflow core
 
-A modular platform for business workflow demos and pilots: documents, rules, AI and human validation.
+Reusable TypeScript contracts and primitives for deterministic validation, sourced findings and human review. Commercial application interfaces and vertical-specific workflows are maintained separately in a private repository. Solar field-survey handoff is the first application focus.
 
-## Status
+## Boundary
 
-A working local application with three industry modules, nine recorded scenarios and six fictional organizations. Each case includes sources, checks, an editable draft, human approval and history. Approved drafts can be downloaded.
+This package has no React dependency, application route, customer fixture, provider key or live AI integration. It exports evidence and finding contracts, a deterministic evaluator, a revision-aware approval guard and a cloned in-memory store. A consumer must evaluate all current rules and supply the matching draft/input/policy revision before using the approval guard.
 
-Authentication, live AI, database/cloud integrations and live push notifications are deferred. The application uses an in-memory adapter; edits and history reset when the page reloads. This is a synthetic presentation environment, not production authorization or customer-data storage.
+The local store and guard are demo building blocks, not authentication, tenant authorization, durable audit or engineering certification. Server-side membership, roles, MFA, storage policies and approval enforcement are required before a real-data pilot. Model output must be validated as untrusted input. Never infer technical safety from missing evidence or a completed checklist.
 
-## Confirmed decisions
+## Development
 
-- Public repository: `alintentu/core-ai`; product name: CORE AI.
-- Future pilot access is invitation-only, with data isolated by organization.
-- Desktop and mobile support, PWA installation and optional notifications.
-- Start without paid subscriptions or automatically enabled paid AI usage.
-- Public source without an open-source license for now. Publication does not grant a general commercial reuse license.
-- Use synthetic data exclusively in demos and public examples.
-- All GitHub content is in English. Product localization is a separate concern.
+Use the Node.js version in `.nvmrc`. Run `npm ci`, then `npm run check` for type checks, lint, meaningful domain tests and a declaration/JavaScript build. `npm pack` creates a dependency artifact containing the built core; it does not publish to a registry. Consumers pin an exact artifact or commit.
 
-## Proposed stack
-
-React + TypeScript + Vite; subsequently Supabase PostgreSQL/Auth/Storage and Edge Functions; a PWA with a manifest, service worker and Web Push. Static hosting on Cloudflare Workers within free-tier limits. Validate external integrations before release.
-
-Node.js runs development/build tooling; Supabase Edge Functions use Deno/TypeScript. Introduce a separate Node.js service when jobs or incompatible libraries justify it.
-
-## Documentation
-
-- [Architecture and decisions](docs/ARCHITECTURE.md)
-- [Delivery stages and acceptance criteria](docs/ROADMAP.md)
-- [Medical industry research and discovery plan](docs/MEDICAL_DISCOVERY.md)
-- [Demo walkthrough and verification limits](docs/DEMO_GUIDE.md)
-- [Security](SECURITY.md)
-- [Contributor and agent instructions](AGENTS.md)
-
-## Getting started
-
-Use Node.js 22.23.5 (see `.nvmrc`) and npm 10 or later:
-
-```sh
-npm ci
-npm run dev
+```ts
+import {
+  evaluateRules,
+  assertApprovable,
+  createLocalStore,
+} from "@alintentu/core-ai";
 ```
 
-Open http://127.0.0.1:5173. No accounts, environment variables or API keys are required.
+All repository prose, identifiers, comments, issues and pull requests are in English. Product UI localization belongs to the consuming application.
 
-```sh
-npm run check      # typecheck, lint, domain/UI tests, build and service worker tests
-npm run preview   # serve the production build at http://127.0.0.1:4173
-```
+## Migration
 
-The asset-only service worker is registered only in production builds. Real-device installation and live push delivery are not yet validated. Start the server on loopback; do not expose the unauthenticated demo to real customer documents.
+The repository previously contained a synthetic multi-industry frontend. Its source snapshot has been preserved for private application development. Removing UI files from this branch does not erase previously public Git history, pull requests, forks or copies. Merge this separation through a pull request; do not rewrite history as part of routine migration.
+
+There is no open-source license selected. Public visibility is not an open-source licensing decision.
